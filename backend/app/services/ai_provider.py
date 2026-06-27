@@ -5,7 +5,7 @@ Handles vision analysis and text generation for AgriGuard
 
 import base64
 import json
-import aiohttp
+import httpx
 from abc import ABC, abstractmethod
 from typing import Optional, Dict, Any
 import os
@@ -47,7 +47,7 @@ class OllamaProvider(AIProvider):
     async def check_connection(self) -> bool:
         """Check if Ollama is running"""
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.get(f"{self.base_url}/api/tags") as resp:
                     return resp.status == 200
         except:
@@ -56,10 +56,10 @@ class OllamaProvider(AIProvider):
     async def list_models(self) -> list:
         """List available models"""
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.get(f"{self.base_url}/api/tags") as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return [m["name"] for m in data.get("models", [])]
         except:
             return []
@@ -77,19 +77,19 @@ class OllamaProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(
                     f"{self.base_url}/api/generate",
                     json=payload,
-                    timeout=aiohttp.ClientTimeout(total=120)
+                    timeout=120.0
                 ) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data.get("response", "Unable to analyze image")
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Error: {error}"
-        except aiohttp.ClientError as e:
+        except httpx.RequestError as e:
             return f"Connection error: Make sure Ollama is running. Error: {str(e)}"
         except Exception as e:
             return f"Error analyzing image: {str(e)}"
@@ -107,17 +107,17 @@ class OllamaProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(
                     f"{self.base_url}/api/generate",
                     json=payload,
-                    timeout=aiohttp.ClientTimeout(total=60)
+                    timeout=60.0
                 ) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data.get("response", "")
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Error: {error}"
         except Exception as e:
             return f"Error generating text: {str(e)}"
@@ -138,17 +138,17 @@ class OllamaProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(
                     f"{self.base_url}/api/chat",
                     json=payload,
-                    timeout=aiohttp.ClientTimeout(total=60)
+                    timeout=60.0
                 ) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data.get("message", {}).get("content", "")
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Error: {error}"
         except Exception as e:
             return f"Error in chat: {str(e)}"
@@ -199,18 +199,18 @@ class GroqProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(
                     f"{self.base_url}/chat/completions",
                     headers=headers,
                     json=payload,
-                    timeout=aiohttp.ClientTimeout(total=60)
+                    timeout=60.0
                 ) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data["choices"][0]["message"]["content"]
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Groq API Error: {error}"
         except Exception as e:
             return f"Error: {str(e)}"
@@ -244,18 +244,18 @@ class GroqProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(
                     f"{self.base_url}/chat/completions",
                     headers=headers,
                     json=payload,
-                    timeout=aiohttp.ClientTimeout(total=30)
+                    timeout=30.0
                 ) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data["choices"][0]["message"]["content"]
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Groq API Error: {error}"
         except Exception as e:
             return f"Error: {str(e)}"
@@ -292,13 +292,13 @@ class GeminiProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(url, json=payload) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data["candidates"][0]["content"]["parts"][0]["text"]
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Gemini Error: {error}"
         except Exception as e:
             return f"Error: {str(e)}"
@@ -313,13 +313,13 @@ class GeminiProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(url, json=payload) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data["candidates"][0]["content"]["parts"][0]["text"]
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Error: {error}"
         except Exception as e:
             return f"Error: {str(e)}"
@@ -342,13 +342,13 @@ class GeminiProvider(AIProvider):
             payload["system_instruction"] = {"parts": [{"text": system_prompt}]}
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(url, json=payload) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return data["candidates"][0]["content"]["parts"][0]["text"]
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Error: {error}"
         except Exception as e:
             return f"Error: {str(e)}"
@@ -388,27 +388,27 @@ class HuggingFaceProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 # First request - send image and prompt
-                form = aiohttp.FormData()
-                form.add_field('file', image_bytes, filename='image.jpg', content_type='image/jpeg')
-                form.add_field('data', json.dumps(payload))
+                form = {}
+                files = {'file': ('image.jpg', image_bytes, 'image/jpeg')}
+                data = {'data': json.dumps(payload)}
                 
                 async with session.post(
                     url,
                     headers=headers,
-                    data=form,
-                    timeout=aiohttp.ClientTimeout(total=60)
+                    data=data, files=files,
+                    timeout=60.0
                 ) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         if isinstance(data, list) and len(data) > 0:
                             return data[0].get("generated_text", "Unable to analyze")
                         return str(data)
                     elif resp.status == 503:
                         return "Model is loading, please try again in a moment"
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"HuggingFace Error: {error}"
         except Exception as e:
             return f"Error: {str(e)}"
@@ -434,20 +434,20 @@ class HuggingFaceProvider(AIProvider):
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.post(
                     url,
                     headers=headers,
                     json=payload,
-                    timeout=aiohttp.ClientTimeout(total=30)
+                    timeout=30.0
                 ) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         if isinstance(data, list) and len(data) > 0:
                             return data[0].get("generated_text", "")
                         return str(data)
                     else:
-                        error = await resp.text()
+                        error = resp.text
                         return f"Error: {error}"
         except Exception as e:
             return f"Error: {str(e)}"

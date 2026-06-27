@@ -3,7 +3,7 @@ Weather Service - Free API integration with Open-Meteo
 Provides weather data and disease outbreak predictions
 """
 
-import aiohttp
+import httpx
 from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 
@@ -27,10 +27,10 @@ class WeatherService:
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.get(url, params=params) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         current = data.get("current", {})
                         return {
                             "temperature": current.get("temperature_2m", 0),
@@ -58,10 +58,10 @@ class WeatherService:
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.get(url, params=params) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         daily = data.get("daily", {})
                         
                         forecast = []
@@ -102,10 +102,10 @@ class WeatherService:
         }
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with httpx.AsyncClient() as session:
                 async with session.get(url, params=params) as resp:
                     if resp.status == 200:
-                        data = await resp.json()
+                        data = resp.json()
                         return {
                             "location": {"latitude": latitude, "longitude": longitude},
                             "historical": data.get("daily", {}),
